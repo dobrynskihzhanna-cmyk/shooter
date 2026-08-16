@@ -4,6 +4,11 @@ const esc = value => String(value ?? "").replace(/[&<>'"]/g, char => ({"&":"&amp
 const shuffle = items => [...items].sort(() => Math.random() - .5);
 const makeQ = (sentence, correct, a, b) => ({id:uid(), sentence, correct, wrong:[a,b]});
 const blankQ = () => makeQ("", "", "", "");
+const TRACKER_TOPICS = Object.freeze({
+  "to-be": "TO BE",
+  "can": "CAN",
+  "have-got": "HAVE GOT"
+});
 
 const BUILTIN = [
   {id:"to-be",title:"To Be",description:"am, is или are?",icon:"★",color:"lime",builtin:true,questions:[
@@ -49,7 +54,7 @@ function topicCard(t,i){const playable=t.questions.length>=10;return `<article c
 
 function startGame(id){
   const topic=allTopics().find(t=>t.id===id);if(!topic||topic.questions.length<10)return;
-  Object.assign(state,{screen:"game",topic,deck:shuffle(topic.questions).slice(0,10),index:0,lives:3,score:0,clean:0,mistakes:0,mistake:false,locked:false});prepareAnswers();window.grammarShooterTracker?.startAttempt(topic.title);tone();render();
+  Object.assign(state,{screen:"game",topic,deck:shuffle(topic.questions).slice(0,10),index:0,lives:3,score:0,clean:0,mistakes:0,mistake:false,locked:false});prepareAnswers();window.grammarShooterTracker?.startAttempt(TRACKER_TOPICS[topic.id]||topic.title);tone();render();
 }
 function prepareAnswers(){const q=state.deck[state.index];state.answers=shuffle([{text:q.correct,correct:true,hit:false},...q.wrong.map(text=>({text,correct:false,hit:false}))])}
 function renderGame(){

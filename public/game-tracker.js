@@ -9,7 +9,7 @@ const FIREBASE_CONFIG = Object.freeze({
   appId: "1:727334013407:web:4249733fd604e91b139c6a"
 });
 const REPORTER_URL =
-  "https://dobrynskihzhanna-cmyk.github.io/gamestracker/shared/v1/game-reporter.js";
+  "https://dobrynskihzhanna-cmyk.github.io/gamestracker/shared/v1/game-reporter.js?schema=topic-1";
 
 const studentId = new URLSearchParams(window.location.search).get("student")?.trim() || "";
 let currentAttempt = null;
