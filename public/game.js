@@ -20,7 +20,7 @@ const BUILTIN = [
 const state = {
   screen:"home", sound:localStorage.getItem("gs-sound") !== "off",
   custom:read("gs-topics",[]), records:read("gs-records",{}), topic:null, deck:[], index:0,
-  answers:[], lives:3, score:0, clean:0, mistake:false, locked:false, result:"win", editing:null, errors:{}
+  answers:[], lives:3, score:0, clean:0, mistakes:0, mistake:false, locked:false, result:"win", editing:null, errors:{}
 };
 let audio;
 function read(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback}catch{return fallback}}
@@ -49,7 +49,7 @@ function topicCard(t,i){const playable=t.questions.length>=10;return `<article c
 
 function startGame(id){
   const topic=allTopics().find(t=>t.id===id);if(!topic||topic.questions.length<10)return;
-  Object.assign(state,{screen:"game",topic,deck:shuffle(topic.questions).slice(0,10),index:0,lives:3,score:0,clean:0,mistake:false,locked:false});prepareAnswers();tone();render();
+  Object.assign(state,{screen:"game",topic,deck:shuffle(topic.questions).slice(0,10),index:0,lives:3,score:0,clean:0,mistakes:0,mistake:false,locked:false});prepareAnswers();window.grammarShooterTracker?.startAttempt(topic.title);tone();render();
 }
 function prepareAnswers(){const q=state.deck[state.index];state.answers=shuffle([{text:q.correct,correct:true,hit:false},...q.wrong.map(text=>({text,correct:false,hit:false}))])}
 function renderGame(){
@@ -90,7 +90,7 @@ function launchProjectile(target,type,onImpact){
 function resolveShot(i,btn){
   if(state.screen!=="game")return;const a=state.answers[i];if(!a)return;
   if(a.correct){
-    state.mistake=true;state.lives--;tone("bad");btn?.classList.add("mistake");showFeedback("Ой! Этот ответ нужно оставить","bad");updateHud();
+    state.mistake=true;state.mistakes++;state.lives--;tone("bad");btn?.classList.add("mistake");showFeedback("Ой! Этот ответ нужно оставить","bad");updateHud();
     if(state.lives<=0)setTimeout(()=>finish("lose"),900);
     else setTimeout(()=>{state.locked=false;btn?.classList.remove("mistake")},800);
     return;
@@ -107,7 +107,7 @@ function shoot(i){
 }
 function showFeedback(text,type){const slot=$(".feedback-slot");slot.innerHTML=`<div class="feedback ${type}">${esc(text)}</div>`;if(type==="bad")setTimeout(()=>{if(slot)slot.innerHTML=""},800)}
 function updateHud(){$(".score").textContent=`★ ${state.score}`;$(".hearts").innerHTML=[0,1,2].map(i=>`<i class="${i<state.lives?'alive':'lost'}">♥</i>`).join("")}
-function finish(kind){state.result=kind;state.screen="result";if(kind==="win"){state.score+=500;if(state.score>(state.records[state.topic.id]||0))state.records[state.topic.id]=state.score}save();tone(kind==="win"?"win":"bad");render()}
+function finish(kind){if(state.screen!=="game")return;state.result=kind;state.screen="result";if(kind==="win"){state.score+=500;if(state.score>(state.records[state.topic.id]||0))state.records[state.topic.id]=state.score;window.grammarShooterTracker?.finishAttempt({correct:state.clean,total:10,mistakes:state.mistakes,percent:Math.round(state.clean/10*100),score:state.score})}save();tone(kind==="win"?"win":"bad");render()}
 function renderResult(){const win=state.result==="win",last=state.deck[state.index];return `<main class="app result-page">${topbar()}<section class="result-card"><span class="kicker">${win?'МИССИЯ ВЫПОЛНЕНА':'МИССИЯ НА ПАУЗЕ'}</span><h1>${win?'Тема пройдена!':'Попробуем ещё раз?'}</h1><p>${win?'Отличная работа! Ты спас правильные ответы.':'Ошибки помогают учиться. В следующий раз точно получится!'}</p>${win?'':`<div class="answer-reveal">Правильный ответ: <b>${esc(last.correct)}</b></div>`}<div class="result-stats"><div><small>СЧЁТ</small><strong>${state.score}</strong></div><div><small>БЕЗ ОШИБОК</small><strong>${state.clean} / 10</strong></div><div><small>ЖИЗНИ</small><strong class="life">${state.lives?'♥'.repeat(state.lives):'—'}</strong></div></div><div class="result-actions"><button class="primary" data-replay>↻ Сыграть ещё раз</button><button class="secondary" data-go="home">На главный экран</button></div></section></main>`}
 
 function renderEditorList(){return `<main class="app editor-page">${topbar(true)}<section class="editor-wrap"><div class="editor-title"><div><span class="kicker">МАСТЕРСКАЯ</span><h1>Редактор тем</h1><p>Создай свою грамматическую миссию — это займёт всего несколько минут.</p></div><button class="primary" data-new>＋ Новая тема</button></div><div class="editor-tools"><button class="secondary" data-import>⇧ Импортировать JSON</button><input id="import-file" hidden type="file" accept="application/json"><span>Стандартные темы можно копировать и менять под себя.</span></div><div class="topic-list"><h2>Мои темы <span>${state.custom.length}</span></h2>${state.custom.length?state.custom.map(topicRow).join(""):'<div class="empty"><b>✎</b><h3>Здесь появятся твои темы</h3><p>Создай первую тему или импортируй готовую.</p><button data-new>Создать тему</button></div>'}</div><div class="topic-list builtins"><h2>Стандартные темы</h2>${BUILTIN.map(topicRow).join("")}</div></section></main>`}
