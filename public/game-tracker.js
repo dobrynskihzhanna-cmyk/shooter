@@ -1,34 +1,45 @@
-const GAME_ID = "grammar-shooter";
+const ACTIVITY_ID = "grammar-shooter";
 const GAME_NAME = "Grammar Shooter";
-const FIREBASE_CONFIG = Object.freeze({
-  apiKey: "AIzaSyBRAmvgBasO2ozqJGKq9PTQxQ0jygVdClo",
-  authDomain: "gamestracker-80629.firebaseapp.com",
-  projectId: "gamestracker-80629",
-  storageBucket: "gamestracker-80629.firebasestorage.app",
-  messagingSenderId: "727334013407",
-  appId: "1:727334013407:web:4249733fd604e91b139c6a"
-});
+const API_BASE_URL = "https://dobrynskihzhanna-cmyk-neurostars-api-6709.twc1.net";
 const REPORTER_URL =
-  "https://dobrynskihzhanna-cmyk.github.io/gamestracker/shared/v1/game-reporter.js?schema=topic-1";
+  "https://dobrynskihzhanna-cmyk.github.io/gamestracker/shared/v1/game-reporter.js?schema=api-details-1";
 
-const studentId = new URLSearchParams(window.location.search).get("student")?.trim() || "";
+const assignment = new URLSearchParams(window.location.search).get("assignment")?.trim() || "";
 let currentAttempt = null;
 
-if (!studentId) {
-  console.info("Grammar Shooter: параметр student отсутствует — результат не будет отправлен.");
+function showTrackerMessage(message) {
+  let status = document.querySelector("#game-tracker-status");
+  if (!status) {
+    status = document.createElement("p");
+    status.id = "game-tracker-status";
+    status.setAttribute("role", "status");
+    Object.assign(status.style, {
+      position: "fixed", zIndex: "1000", left: "50%", bottom: "12px", transform: "translateX(-50%)",
+      maxWidth: "min(560px, calc(100% - 24px))", margin: "0", padding: "10px 14px", borderRadius: "12px",
+      background: "#101a3e", color: "#f8f3dc", boxShadow: "0 6px 24px #0008",
+      font: "600 13px/1.35 system-ui, sans-serif", textAlign: "center"
+    });
+    document.body.append(status);
+  }
+  status.textContent = message;
+}
+
+if (!assignment) {
+  showTrackerMessage("Результат не будет отправлен: откройте игру по ссылке преподавателя.");
 }
 
 function createReporter() {
-  if (!studentId) return Promise.resolve(null);
+  if (!assignment) return Promise.resolve(null);
 
   return import(REPORTER_URL)
     .then(({ initializeGameReporter }) => initializeGameReporter({
-      firebaseConfig: FIREBASE_CONFIG,
-      gameId: GAME_ID,
-      studentId
+      backend: "api",
+      apiBaseUrl: API_BASE_URL,
+      assignment,
+      activityId: ACTIVITY_ID
     }))
     .catch((error) => {
-      console.error("Grammar Shooter: не удалось подключить Firebase reporter.", error);
+      showTrackerMessage(error?.message || "Ссылка на задание недействительна. Попросите преподавателя прислать новую ссылку.");
       return null;
     });
 }
@@ -43,46 +54,32 @@ function startAttempt(topic) {
 }
 
 function finishAttempt({ correct, total, mistakes, percent, score }) {
-  if (!studentId) {
-    console.info("Grammar Shooter: результат не отправлен, потому что в URL нет параметра student.");
-    return Promise.resolve(null);
-  }
+  if (!assignment) return Promise.resolve(null);
   if (!currentAttempt) {
-    console.error("Grammar Shooter: попытка не была инициализирована.");
+    showTrackerMessage("Результат не отправлен: игровая попытка не была запущена.");
     return Promise.resolve(null);
   }
   if (currentAttempt.submissionPromise) return currentAttempt.submissionPromise;
 
-  const duration = Math.max(0, Math.round((performance.now() - currentAttempt.startedAt) / 1000));
+  const durationSeconds = Math.max(0, Math.round((performance.now() - currentAttempt.startedAt) / 1000));
   const payload = {
     correctAnswers: correct,
     totalTasks: total,
     errors: mistakes,
     percentage: percent,
-    durationSeconds: duration,
+    durationSeconds,
     completed: true,
-    gameName: GAME_NAME,
     topic: currentAttempt.topic,
-    correct,
-    total,
-    mistakes,
-    percent,
-    score,
-    duration,
-    status: "completed"
+    details: { score, gameName: GAME_NAME }
   };
 
   currentAttempt.submissionPromise = currentAttempt.reporterPromise
     .then((reporter) => {
-      if (!reporter) throw new Error("Firebase reporter недоступен.");
+      if (!reporter) return null;
       return reporter.submitGameResult(payload);
     })
-    .then((savedResult) => {
-      console.info(`Grammar Shooter: результат сохранён в gameResults/${savedResult.documentId}.`);
-      return savedResult;
-    })
     .catch((error) => {
-      console.error("Grammar Shooter: результат не удалось сохранить в Firebase.", error);
+      showTrackerMessage(error?.message || "Не удалось отправить результат. Попробуйте ещё раз позже.");
       return null;
     });
 
@@ -90,8 +87,7 @@ function finishAttempt({ correct, total, mistakes, percent, score }) {
 }
 
 window.grammarShooterTracker = Object.freeze({
-  studentId,
-  gameId: GAME_ID,
+  activityId: ACTIVITY_ID,
   gameName: GAME_NAME,
   startAttempt,
   finishAttempt

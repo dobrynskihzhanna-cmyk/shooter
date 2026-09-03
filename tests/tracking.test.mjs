@@ -16,3 +16,22 @@ test("passes the completed attempt topic to the shared reporter", () => {
   assert.match(trackerSource, /topic:\s*currentAttempt\.topic/);
   assert.match(trackerSource, /reporter\.submitGameResult\(payload\)/);
 });
+
+test("uses the API reporter with the stable Grammar Shooter activity id", () => {
+  assert.match(trackerSource, /const ACTIVITY_ID = "grammar-shooter"/);
+  assert.match(trackerSource, /get\("assignment"\)/);
+  assert.match(trackerSource, /backend: "api"/);
+  assert.match(trackerSource, /activityId: ACTIVITY_ID/);
+  assert.doesNotMatch(trackerSource, /firebaseConfig|signInAnonymously|get\("student"\)/);
+});
+
+test("blocks submission without assignment and sends the API result fields", () => {
+  assert.match(trackerSource, /if \(!assignment\) return Promise\.resolve\(null\)/);
+  assert.match(trackerSource, /if \(!reporter\) return null/);
+  for (const field of [
+    "correctAnswers", "totalTasks", "errors", "percentage", "durationSeconds",
+    "completed", "topic", "details"
+  ]) {
+    assert.match(trackerSource, new RegExp(`${field}(?::|,)`));
+  }
+});
