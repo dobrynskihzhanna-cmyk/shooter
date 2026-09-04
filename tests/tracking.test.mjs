@@ -9,12 +9,23 @@ test("maps built-in missions to exact tracker topic names", () => {
   assert.match(gameSource, /"to-be":\s*"TO BE"/);
   assert.match(gameSource, /"can":\s*"CAN"/);
   assert.match(gameSource, /"have-got":\s*"HAVE GOT"/);
-  assert.match(gameSource, /startAttempt\(TRACKER_TOPICS\[topic\.id\]\|\|topic\.title\)/);
+  assert.match(gameSource, /startAttempt\(TRACKER_TOPICS\[topic\.id\]\|\|topic\.title,topic\.id,topic\.title\)/);
 });
 
 test("passes the completed attempt topic to the shared reporter", () => {
   assert.match(trackerSource, /topic:\s*currentAttempt\.topic/);
   assert.match(trackerSource, /reporter\.submitGameResult\(payload\)/);
+});
+
+test("passes the real mission id and title in result details", () => {
+  assert.match(trackerSource, /experience:\s*ACTIVITY_ID/);
+  assert.match(trackerSource, /missionId:\s*currentAttempt\.missionId/);
+  assert.match(trackerSource, /missionTitle:\s*currentAttempt\.missionTitle/);
+  for (const [missionId, missionTitle] of [
+    ["to-be", "To Be"], ["can", "Can"], ["have-got", "Have Got"]
+  ]) {
+    assert.match(gameSource, new RegExp(`id:\\s*"${missionId}",title:\\s*"${missionTitle}"`));
+  }
 });
 
 test("uses the API reporter with the stable Grammar Shooter activity id", () => {

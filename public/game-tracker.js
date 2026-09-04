@@ -44,9 +44,11 @@ function createReporter() {
     });
 }
 
-function startAttempt(topic) {
+function startAttempt(topic, missionId, missionTitle) {
   currentAttempt = {
     topic: String(topic || "").trim(),
+    missionId: String(missionId || "").trim(),
+    missionTitle: String(missionTitle || "").trim(),
     startedAt: performance.now(),
     reporterPromise: createReporter(),
     submissionPromise: null
@@ -70,7 +72,13 @@ function finishAttempt({ correct, total, mistakes, percent, score }) {
     durationSeconds,
     completed: true,
     topic: currentAttempt.topic,
-    details: { score, gameName: GAME_NAME }
+    details: {
+      experience: ACTIVITY_ID,
+      missionId: currentAttempt.missionId,
+      missionTitle: currentAttempt.missionTitle,
+      score,
+      gameName: GAME_NAME
+    }
   };
 
   currentAttempt.submissionPromise = currentAttempt.reporterPromise

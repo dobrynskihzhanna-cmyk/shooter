@@ -54,7 +54,7 @@ function topicCard(t,i){const playable=t.questions.length>=10;return `<article c
 
 function startGame(id){
   const topic=allTopics().find(t=>t.id===id);if(!topic||topic.questions.length<10)return;
-  Object.assign(state,{screen:"game",topic,deck:shuffle(topic.questions).slice(0,10),index:0,lives:3,score:0,clean:0,mistakes:0,mistake:false,locked:false});prepareAnswers();window.grammarShooterTracker?.startAttempt(TRACKER_TOPICS[topic.id]||topic.title);tone();render();
+  Object.assign(state,{screen:"game",topic,deck:shuffle(topic.questions).slice(0,10),index:0,lives:3,score:0,clean:0,mistakes:0,mistake:false,locked:false});prepareAnswers();window.grammarShooterTracker?.startAttempt(TRACKER_TOPICS[topic.id]||topic.title,topic.id,topic.title);tone();render();
 }
 function prepareAnswers(){const q=state.deck[state.index];state.answers=shuffle([{text:q.correct,correct:true,hit:false},...q.wrong.map(text=>({text,correct:false,hit:false}))])}
 function renderGame(){
